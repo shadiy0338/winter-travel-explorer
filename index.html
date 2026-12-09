@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>나의 겨울방학 여행지 탐색기</title>
+<style>
+:root{--navy:#183a54;--ice:#eaf2f7;--ink:#203345;--muted:#617486;--line:#d9e3ea;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:#f3f7fa;color:var(--ink);font-family:Arial,"Malgun Gothic",sans-serif}
+header{padding:34px 18px;background:linear-gradient(120deg,#183a54,#477b98);color:white;text-align:center}
+header p{margin:8px 0 0;color:#e1edf4}main{max-width:1100px;margin:24px auto;padding:0 16px}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 5px 20px #19334a0b}
+h1{margin:0;font-size:clamp(25px,5vw,38px)}h2{font-size:20px;margin:0 0 16px}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+select,input,button{width:100%;padding:11px;border:1px solid #cbd7e1;border-radius:9px;background:white;font-size:14px;color:var(--ink)}
+button{background:var(--navy);color:white;border:0;font-weight:700;cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{background:var(--ice);border-radius:12px;padding:14px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:20px;margin-top:5px}
+.card{border:1px solid var(--line);border-radius:13px;padding:16px;margin:12px 0}
+.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.tag{font-size:12px;background:#eaf2f7;padding:5px 8px;border-radius:20px;color:#244e69}
+.meta{color:var(--muted);font-size:13px;line-height:1.7}.cost{font-size:21px;font-weight:800;color:#174b6a}
+.details{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:12px}
+.place{background:#f7fafc;border-radius:10px;padding:12px;font-size:13px;line-height:1.55}
+a{color:#175d86} .notice{font-size:12px;line-height:1.6;color:#6b7782;background:#f8fafb;padding:12px;border-radius:9px}
+@media(max-width:600px){.stats{grid-template-columns:1fr}.panel{padding:15px}}
+</style></head><body>
+<header><h1>✈ 나의 겨울방학 여행지 탐색기</h1><p>날짜 · 테마 · 장소 · 예산을 비교해 나에게 맞는 3박 4일 여행 찾기</p></header>
+<main>
+<section class="panel"><h2>나의 여행 조건</h2><div class="filters">
+<div><label>출발일</label><select id="departure"><option value="">전체 날짜</option></select></div>
+<div><label>국가</label><select id="country"><option value="">전체 국가</option></select></div>
+<div><label>도시</label><select id="city"><option value="">전체 도시</option></select></div>
+<div><label>여행테마 포함 검색</label><input id="theme" placeholder="예: 먹거리, 휴양, 쇼핑"></div>
+<div><label>1인 예산 상한(원)</label><input id="budget" type="number" value="800000"></div>
+<div><label>편도 비행시간 상한</label><input id="flight" type="number" value="5" step=".5"></div>
+</div><button id="search" style="margin-top:14px">조건에 맞는 여행 찾기</button></section>
+<section class="panel"><div class="stats">
+<div class="stat"><small>검색된 여행상품</small><strong id="count">0건</strong></div>
+<div class="stat"><small>평균 1인 예상경비</small><strong id="avg">-</strong></div>
+<div class="stat"><small>평균 2인 예상경비</small><strong id="avg2">-</strong></div>
+</div><div id="results"></div></section>
+<section class="panel notice"><b>가격·예약 정보 안내</b><br>이 자료는 수업용 계획 추정치이며 실시간 예약 확정 가격이 아닙니다. 항공사·호텔은 해당 노선 또는 도시에서 확인할 후보 예시입니다. 실제 예약 전 항공편 운항일, 수하물, 세금, 객실 타입, 조식, 취소규정 및 관광지 운영일·입장료를 확인하세요.</section>
+</main>
+<script src="data.js"></script><script>
+const won=n=>Math.round(n).toLocaleString("ko-KR")+"원";
+const unique=k=>[...new Set(travelData.map(x=>x[k]).filter(Boolean))].sort();
+function fill(id,vals){const el=document.getElementById(id);vals.forEach(v=>{let o=document.createElement("option");o.value=v;o.textContent=v;el.appendChild(o)})}
+fill("departure",unique("departure"));fill("country",unique("country"));fill("city",unique("city"));
+function search(){
+ const dep=document.querySelector("#departure").value,c=document.querySelector("#country").value,city=document.querySelector("#city").value;
+ const theme=document.querySelector("#theme").value.trim().toLowerCase(),budget=Number(document.querySelector("#budget").value),flight=Number(document.querySelector("#flight").value);
+ const rows=travelData.filter(x=>(!dep||x.departure===dep)&&(!c||x.country===c)&&(!city||x.city===city)&&(!theme||String(x.theme).toLowerCase().includes(theme))&&Number(x.costPerPerson)<=budget&&Number(x.flightHours)<=flight).sort((a,b)=>a.costPerPerson-b.costPerPerson);
+ document.querySelector("#count").textContent=rows.length+"건";
+ document.querySelector("#avg").textContent=rows.length?won(rows.reduce((s,x)=>s+x.costPerPerson,0)/rows.length):"-";
+ document.querySelector("#avg2").textContent=rows.length?won(rows.reduce((s,x)=>s+x.costForTwo,0)/rows.length):"-";
+ const results=document.querySelector("#results");
+ if(!rows.length){results.innerHTML="<p>조건에 맞는 여행상품이 없어. 예산이나 날짜를 조정해 봐.</p>";return}
+ results.innerHTML=rows.map(x=>`<article class="card">
+ <div class="top"><div><span class="tag">${x.country} · ${x.city}</span> <span class="tag">${x.theme}</span><h3>${x.departure} 출발 · 3박 4일</h3></div><div><div class="cost">${won(x.costPerPerson)} / 1인</div><div class="meta">2인 합계 ${won(x.costForTwo)}</div></div></div>
+ <div class="meta">항공사 예시: <b>${x.airline}</b> · 편도 ${x.flightHours}시간<br>호텔 예시: <b>${x.hotel}</b> (${x.hotelArea})</div>
+ <div class="details">${[1,2,3,4].map(i=>`<div class="place"><b>${x["place"+i]}</b> · ${x["place"+i+"Theme"]}<br>${x["place"+i+"Intro"]}<br><span class="meta">예상 체류: ${x["place"+i+"Duration"]}</span><br><a href="${x["place"+i+"Url"]}" target="_blank" rel="noopener">관광정보 확인</a></div>`).join("")}</div>
+ <p class="meta"><a href="https://www.google.com/travel/flights" target="_blank" rel="noopener">항공편·실제 가격 확인</a> · <a href="https://www.booking.com/" target="_blank" rel="noopener">호텔 객실·실제 가격 확인</a></p>
+ </article>`).join("");
+}
+document.querySelector("#search").addEventListener("click",search);search();
+</script></body></html>
